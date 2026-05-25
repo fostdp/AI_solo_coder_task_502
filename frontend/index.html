@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>仿真物理电路实验室</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔌 仿真物理电路实验室</h1>
+            <div class="user-info">
+                <input type="text" id="username" placeholder="输入用户名" value="玩家1">
+                <button id="loginBtn">登录</button>
+                <span id="score">得分: 0</span>
+            </div>
+        </div>
+
+        <div class="mode-tabs">
+            <button class="mode-tab active" data-mode="free">🎨 自由模式</button>
+            <button class="mode-tab" data-mode="challenge">🏆 挑战模式</button>
+            <button class="mode-tab" data-mode="multimeter">📏 万用表</button>
+            <button class="mode-tab" data-mode="share">🌐 分享</button>
+        </div>
+
+        <div class="main-content">
+            <div class="toolbar">
+                <div id="freeModePanel">
+                    <h3>元件库</h3>
+                    <div class="components">
+                        <div class="component-item" data-type="battery">
+                            <div class="component-icon battery-icon">🔋</div>
+                            <span>电源</span>
+                        </div>
+                        <div class="component-item" data-type="bulb">
+                            <div class="component-icon bulb-icon">💡</div>
+                            <span>灯泡</span>
+                        </div>
+                        <div class="component-item" data-type="switch">
+                            <div class="component-icon switch-icon">🔘</div>
+                            <span>开关</span>
+                        </div>
+                        <div class="component-item" data-type="resistor">
+                            <div class="component-icon resistor-icon">〰️</div>
+                            <span>电阻</span>
+                        </div>
+                        <div class="component-item" data-type="wire">
+                            <div class="component-icon wire-icon">━</div>
+                            <span>导线</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="challengeModePanel" class="panel-hidden">
+                    <h3>🎯 实验挑战</h3>
+                    <div class="challenge-list" id="challengeList">
+                    </div>
+                    <div class="challenge-info" id="challengeInfo">
+                        <div class="info-item">
+                            <span class="info-label">目标:</span>
+                            <span id="challengeTarget">-</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">元件限制:</span>
+                            <span id="challengeLimit">-</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">奖励:</span>
+                            <span id="challengeReward">-</span>
+                        </div>
+                        <button id="startChallengeBtn" class="tool-btn">开始挑战</button>
+                    </div>
+                    <div class="challenge-progress hidden" id="challengeProgress">
+                        <div class="progress-text">当前进度</div>
+                        <div class="progress-bar-challenge">
+                            <div class="progress-fill-challenge" id="progressFillChallenge"></div>
+                        </div>
+                        <div class="challenge-hint" id="challengeHint"></div>
+                    </div>
+                </div>
+
+                <div id="multimeterPanel" class="panel-hidden">
+                    <h3>📏 数字万用表</h3>
+                    <div class="multimeter-display">
+                        <div class="meter-value" id="meterValue">0.00</div>
+                        <div class="meter-unit" id="meterUnit">V</div>
+                    </div>
+                    <div class="meter-mode-switch">
+                        <button class="meter-mode-btn active" data-mode="voltage">V 电压</button>
+                        <button class="meter-mode-btn" data-mode="current">A 电流</button>
+                        <button class="meter-mode-btn" data-mode="resistance">Ω 电阻</button>
+                    </div>
+                    <div class="probe-info">
+                        <div class="probe-item red-probe">
+                            <span class="probe-dot"></span>
+                            <span>红表笔: <span id="redProbePos">未连接</span></span>
+                        </div>
+                        <div class="probe-item black-probe">
+                            <span class="probe-dot"></span>
+                            <span>黑表笔: <span id="blackProbePos">未连接</span></span>
+                        </div>
+                    </div>
+                    <button id="resetProbesBtn" class="tool-btn">重置表笔</button>
+                    <div class="meter-hint">
+                        💡 提示: 点击元件端点放置表笔，测量两点间的电气参数
+                    </div>
+                </div>
+
+                <div id="sharePanel" class="panel-hidden">
+                    <h3>🌐 社区作品分享</h3>
+                    <div class="share-form">
+                        <input type="text" id="circuitTitle" placeholder="给你的电路起个名字..." class="share-input">
+                        <textarea id="circuitDesc" placeholder="描述一下你的电路设计..." class="share-textarea"></textarea>
+                    </div>
+                    <button id="generateShareBtn" class="tool-btn">生成分享链接</button>
+                    <div class="share-result hidden" id="shareResult">
+                        <div class="share-link-label">分享链接:</div>
+                        <div class="share-link-box">
+                            <input type="text" id="shareLink" readonly>
+                            <button id="copyLinkBtn" class="copy-btn">复制</button>
+                        </div>
+                        <div class="share-preview">
+                            <div class="preview-label">预览:</div>
+                            <canvas id="previewCanvas" width="300" height="200"></canvas>
+                        </div>
+                    </div>
+                    <div class="community-section">
+                        <h4>🏛️ 社区作品</h4>
+                        <div id="communityWorks">
+                            <div class="empty-works">暂无作品展示</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="tools" id="mainTools">
+                    <button id="clearBtn" class="tool-btn">🗑️ 清空</button>
+                    <button id="simulateBtn" class="tool-btn">▶️ 开始模拟</button>
+                    <button id="saveBtn" class="tool-btn">💾 保存实验</button>
+                </div>
+
+                <div class="experiments-list">
+                    <h4>已完成实验</h4>
+                    <div id="experiments"></div>
+                </div>
+            </div>
+
+            <div class="canvas-container">
+                <canvas id="circuitCanvas"></canvas>
+                <div id="shortCircuitAlert" class="short-circuit-alert hidden">
+                    ⚠️ 短路警告！电路异常！
+                </div>
+                <div id="successAlert" class="success-alert hidden">
+                    ✅ 实验成功！得分 +10
+                </div>
+                <div id="challengeCompleteAlert" class="challenge-complete-alert hidden">
+                    🏆 挑战完成！获得奖励！
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="circuit.js"></script>
+</body>
+</html>

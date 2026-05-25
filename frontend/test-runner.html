@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>电路模拟器 - 测试套件</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            color: #fff;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 30px;
+            background: linear-gradient(90deg, #00d4ff, #7b2cbf);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .controls {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin-bottom: 30px;
+        }
+
+        button {
+            padding: 12px 30px;
+            border: none;
+            border-radius: 10px;
+            background: linear-gradient(135deg, #7b2cbf, #00d4ff);
+            color: #fff;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 16px;
+            transition: all 0.3s;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(0, 212, 255, 0.4);
+        }
+
+        .summary {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-around;
+        }
+
+        .stat {
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 36px;
+            font-weight: bold;
+        }
+
+        .stat-label {
+            font-size: 14px;
+            color: #aaa;
+        }
+
+        .stat.passed .stat-value {
+            color: #00ff88;
+        }
+
+        .stat.failed .stat-value {
+            color: #ff4444;
+        }
+
+        .stat.total .stat-value {
+            color: #00d4ff;
+        }
+
+        .test-list {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 15px;
+            padding: 20px;
+            max-height: 600px;
+            overflow-y: auto;
+        }
+
+        .test-item {
+            display: flex;
+            align-items: center;
+            padding: 12px 15px;
+            margin-bottom: 8px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 8px;
+            transition: all 0.3s;
+        }
+
+        .test-item:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .test-status {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 15px;
+            font-weight: bold;
+            font-size: 14px;
+        }
+
+        .test-status.passed {
+            background: #00ff88;
+            color: #000;
+        }
+
+        .test-status.failed {
+            background: #ff4444;
+            color: #fff;
+        }
+
+        .test-status.pending {
+            background: #666;
+            color: #fff;
+        }
+
+        .test-name {
+            flex: 1;
+            font-size: 14px;
+        }
+
+        .test-error {
+            font-size: 12px;
+            color: #ff6666;
+            margin-top: 5px;
+            padding-left: 39px;
+        }
+
+        .category-title {
+            font-size: 16px;
+            font-weight: bold;
+            color: #00d4ff;
+            margin: 20px 0 10px 0;
+            padding-bottom: 5px;
+            border-bottom: 1px solid rgba(0, 212, 255, 0.3);
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 6px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 3px;
+            margin-bottom: 20px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #7b2cbf, #00d4ff);
+            border-radius: 3px;
+            transition: width 0.3s;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>⚡ 电路模拟器测试套件</h1>
+        
+        <div class="controls">
+            <button id="runBtn">▶️ 运行所有测试</button>
+            <button id="clearBtn">🔄 重置</button>
+        </div>
+
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressFill" style="width: 0%"></div>
+        </div>
+
+        <div class="summary">
+            <div class="stat total">
+                <div class="stat-value" id="totalValue">0</div>
+                <div class="stat-label">总测试</div>
+            </div>
+            <div class="stat passed">
+                <div class="stat-value" id="passedValue">0</div>
+                <div class="stat-label">通过</div>
+            </div>
+            <div class="stat failed">
+                <div class="stat-value" id="failedValue">0</div>
+                <div class="stat-label">失败</div>
+            </div>
+        </div>
+
+        <div class="test-list" id="testList">
+            <div style="text-align: center; color: #666; padding: 40px;">
+                点击"运行所有测试"开始测试
+            </div>
+        </div>
+    </div>
+
+    <script src="circuit.js"></script>
+    <script src="tests.js"></script>
+    <script>
+        const testListEl = document.getElementById('testList');
+        const totalValueEl = document.getElementById('totalValue');
+        const passedValueEl = document.getElementById('passedValue');
+        const failedValueEl = document.getElementById('failedValue');
+        const progressFill = document.getElementById('progressFill');
+        const runBtn = document.getElementById('runBtn');
+        const clearBtn = document.getElementById('clearBtn');
+
+        function renderTests(tests) {
+            testListEl.innerHTML = '';
+            
+            const categories = {
+                '连接容差测试': tests.filter(t => t.name.includes('tolerance') || t.name.includes('Terminal')),
+                '元件渲染队列测试': tests.filter(t => t.name.includes('ID') || t.name.includes('Rapid') || t.name.includes('unique')),
+                '短路检测测试': tests.filter(t => t.name.includes('short') || t.name.includes('Short')),
+                '电流计算测试': tests.filter(t => t.name.includes('current') || t.name.includes('Current') || t.name.includes('glow')),
+                '回路检测测试': tests.filter(t => t.name.includes('loop') || t.name.includes('Loop') || t.name.includes('graph')),
+                '拖拽与事件测试': tests.filter(t => t.name.includes('contains') || t.name.includes('toggle') || t.name.includes('mouse')),
+                '其他测试': tests.filter(t => 
+                    !t.name.includes('tolerance') && !t.name.includes('Terminal') &&
+                    !t.name.includes('ID') && !t.name.includes('Rapid') && !t.name.includes('unique') &&
+                    !t.name.includes('short') && !t.name.includes('Short') &&
+                    !t.name.includes('current') && !t.name.includes('Current') && !t.name.includes('glow') &&
+                    !t.name.includes('loop') && !t.name.includes('Loop') && !t.name.includes('graph') &&
+                    !t.name.includes('contains') && !t.name.includes('toggle') && !t.name.includes('mouse')
+                )
+            };
+
+            for (const [category, categoryTests] of Object.entries(categories)) {
+                if (categoryTests.length === 0) continue;
+
+                const categoryEl = document.createElement('div');
+                categoryEl.className = 'category-title';
+                categoryEl.textContent = category;
+                testListEl.appendChild(categoryEl);
+
+                categoryTests.forEach(test => {
+                    const itemEl = document.createElement('div');
+                    itemEl.className = 'test-item';
+                    itemEl.innerHTML = `
+                        <div class="test-status ${test.status || 'pending'}">
+                            ${test.status === 'passed' ? '✓' : test.status === 'failed' ? '✗' : '?'}
+                        </div>
+                        <div class="test-name">
+                            ${test.name}
+                            ${test.error ? `<div class="test-error">${test.error}</div>` : ''}
+                        </div>
+                    `;
+                    testListEl.appendChild(itemEl);
+                });
+            }
+
+            const passed = tests.filter(t => t.status === 'passed').length;
+            const failed = tests.filter(t => t.status === 'failed').length;
+            const total = tests.length;
+
+            totalValueEl.textContent = total;
+            passedValueEl.textContent = passed;
+            failedValueEl.textContent = failed;
+
+            if (total > 0) {
+                progressFill.style.width = `${((passed + failed) / total * 100)}%`;
+            }
+        }
+
+        async function runTests() {
+            runBtn.disabled = true;
+            runBtn.textContent = '⏳ 运行中...';
+
+            const tests = suite.tests.map(t => ({ name: t.name, fn: t.fn, status: null }));
+            renderTests(tests);
+
+            let passed = 0;
+            let failed = 0;
+
+            for (let i = 0; i < tests.length; i++) {
+                const test = tests[i];
+                try {
+                    await test.fn();
+                    test.status = 'passed';
+                    passed++;
+                } catch (error) {
+                    test.status = 'failed';
+                    test.error = error.message;
+                    failed++;
+                }
+
+                renderTests(tests);
+                await new Promise(resolve => setTimeout(resolve, 50));
+            }
+
+            runBtn.disabled = false;
+            runBtn.textContent = '▶️ 运行所有测试';
+
+            if (failed === 0) {
+                console.log('\n🎉 所有测试通过！');
+            } else {
+                console.log(`\n⚠️  ${failed} 个测试失败`);
+            }
+        }
+
+        function clearTests() {
+            renderTests([]);
+            progressFill.style.width = '0%';
+            testListEl.innerHTML = `
+                <div style="text-align: center; color: #666; padding: 40px;">
+                    点击"运行所有测试"开始测试
+                </div>
+            `;
+        }
+
+        runBtn.addEventListener('click', runTests);
+        clearBtn.addEventListener('click', clearTests);
+
+        renderTests(suite.tests.map(t => ({ name: t.name })));
+    </script>
+</body>
+</html>

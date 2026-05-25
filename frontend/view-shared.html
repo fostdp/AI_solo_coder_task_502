@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>共享电路 - 仿真物理电路实验室</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .view-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .view-header {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+            backdrop-filter: blur(10px);
+        }
+
+        .view-title {
+            font-size: 24px;
+            color: #00d4ff;
+            margin-bottom: 10px;
+        }
+
+        .view-author {
+            color: #888;
+            font-size: 14px;
+        }
+
+        .view-desc {
+            color: #aaa;
+            margin-top: 10px;
+            font-size: 14px;
+        }
+
+        .view-canvas {
+            width: 100%;
+            height: 600px;
+            background: #0f0f23;
+            border-radius: 15px;
+        }
+
+        .view-controls {
+            display: flex;
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .back-btn {
+            padding: 12px 30px;
+            border: none;
+            border-radius: 10px;
+            background: linear-gradient(135deg, #7b2cbf, #00d4ff);
+            color: #fff;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+
+        .back-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(0, 212, 255, 0.4);
+        }
+
+        .error-container {
+            text-align: center;
+            padding: 100px 20px;
+        }
+
+        .error-icon {
+            font-size: 64px;
+            margin-bottom: 20px;
+        }
+
+        .error-message {
+            font-size: 18px;
+            color: #ff4444;
+        }
+
+        .simulate-btn {
+            padding: 12px 30px;
+            border: none;
+            border-radius: 10px;
+            background: linear-gradient(135deg, #00c851, #007e33);
+            color: #fff;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+
+        .simulate-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(0, 200, 81, 0.4);
+        }
+    </style>
+</head>
+<body>
+    <div class="view-container">
+        <div class="view-header" id="viewHeader" style="display: none;">
+            <div class="view-title" id="circuitTitle">未命名电路</div>
+            <div class="view-author">作者: <span id="circuitAuthor">未知</span></div>
+            <div class="view-desc" id="circuitDesc"></div>
+        </div>
+
+        <div id="errorContainer" class="error-container" style="display: none;">
+            <div class="error-icon">❌</div>
+            <div class="error-message">无效的分享链接或电路数据已损坏</div>
+        </div>
+
+        <canvas id="viewCanvas" class="view-canvas"></canvas>
+
+        <div class="view-controls">
+            <button class="back-btn" onclick="location.href='index.html'">← 返回实验室</button>
+            <button class="simulate-btn" id="simulateViewBtn">▶ 模拟运行</button>
+        </div>
+    </div>
+
+    <script src="circuit.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const urlParams = new URLSearchParams(window.location.search);
+            const data = urlParams.get('data');
+            
+            if (!data) {
+                document.getElementById('errorContainer').style.display = 'block';
+                return;
+            }
+
+            try {
+                const circuitData = JSON.parse(decodeURIComponent(data));
+                
+                document.getElementById('viewHeader').style.display = 'block';
+                document.getElementById('circuitTitle').textContent = circuitData.title || '未命名电路';
+                document.getElementById('circuitAuthor').textContent = circuitData.author || '未知';
+                document.getElementById('circuitDesc').textContent = circuitData.description || '';
+
+                const canvas = document.getElementById('viewCanvas');
+                const ctx = canvas.getContext('2d');
+                canvas.width = 1180;
+                canvas.height = 600;
+
+                const tempSimulator = new CircuitSimulator();
+                
+                if (circuitData.components) {
+                    circuitData.components.forEach(compData => {
+                        let comp;
+                        switch (compData.type) {
+                            case 'battery':
+                                comp = new Battery(compData.x, compData.y);
+                                break;
+                            case 'bulb':
+                                comp = new Bulb(compData.x, compData.y);
+                                break;
+                            case 'switch':
+                                comp = new Switch(compData.x, compData.y);
+                                comp.closed = compData.closed || false;
+                                break;
+                            case 'resistor':
+                                comp = new Resistor(compData.x, compData.y);
+                                break;
+                        }
+                        if (comp) {
+                            if (compData.current) comp.current = compData.current;
+                            if (compData.glowIntensity) comp.glowIntensity = compData.glowIntensity;
+                            tempSimulator.addComponent(comp);
+                        }
+                    });
+                }
+
+                function draw() {
+                    ctx.fillStyle = '#0f0f23';
+                    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+                    ctx.strokeStyle = 'rgba(255, 255, 255, 0.05)';
+                    ctx.lineWidth = 1;
+                    for (let x = 0; x < canvas.width; x += 30) {
+                        ctx.beginPath();
+                        ctx.moveTo(x, 0);
+                        ctx.lineTo(x, canvas.height);
+                        ctx.stroke();
+                    }
+                    for (let y = 0; y < canvas.height; y += 30) {
+                        ctx.beginPath();
+                        ctx.moveTo(0, y);
+                        ctx.lineTo(canvas.width, y);
+                        ctx.stroke();
+                    }
+
+                    tempSimulator.components.forEach(comp => comp.draw(ctx));
+                }
+
+                draw();
+
+                let simulating = false;
+                document.getElementById('simulateViewBtn').addEventListener('click', () => {
+                    simulating = !simulating;
+                    document.getElementById('simulateViewBtn').textContent = 
+                        simulating ? '⏸ 停止模拟' : '▶ 模拟运行';
+                    
+                    if (simulating) {
+                        tempSimulator.simulating = true;
+                        function animate() {
+                            if (!simulating) {
+                                tempSimulator.simulating = false;
+                                return;
+                            }
+                            tempSimulator.simulate();
+                            draw();
+                            requestAnimationFrame(animate);
+                        }
+                        animate();
+                    }
+                });
+
+            } catch (e) {
+                console.error(e);
+                document.getElementById('errorContainer').style.display = 'block';
+            }
+        });
+    </script>
+</body>
+</html>
